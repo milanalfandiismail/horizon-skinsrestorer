@@ -1,0 +1,18 @@
+[package]
+name = "horizon-skinsrestorer"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "skinsrestorer_mod"
+path = "src/lib.rs"
+
+[dependencies]
+horizon-mod-api = { path = "../horizon/crates/horizon-mod-api" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+base64 = "0.22"
+
+[dev-dependencies]
+horizon-mod-api = { path = "../horizon/crates/horizon-mod-api", features = ["testing"] }

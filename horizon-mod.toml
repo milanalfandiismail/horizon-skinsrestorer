@@ -1,0 +1,14 @@
+id = "skinsrestorer"
+name = "SkinsRestorer"
+version = "0.1.0"
+description = "SkinsRestorer for Horizon: per-player skins with /skin commands."
+authors = []
+api = "0.2"
+side = "server"
+
+[native]
+game = "26.3"
+# Exact Horizon commit (40 lowercase hex).
+horizon = "7081b952ab7a5e61549e7848367a1191cd4bde29"
+# Exact horizon-mixins commit (40 lowercase hex), from THIRD_PARTY_NOTICES.md.
+mixins = "ddd9700b21997c95d95ac6ee5ecafe3830cf622a"
