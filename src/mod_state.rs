@@ -51,6 +51,11 @@ impl SkinsRestorer {
         self.state.write().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// Replaces the active config with the parsed text (defaults on malformed input).
+    pub(crate) fn apply_config_text(&self, text: &str) {
+        self.state_mut().config = crate::config::parse_config(text);
+    }
+
     #[cfg(test)]
     fn with_test_skin(uuid: u128, skin: StoredSkin) -> Self {
         let mod_ = Self::new();
@@ -88,6 +93,17 @@ mod tests {
         assert_eq!(runtime.ticks, 0);
         assert_eq!(runtime.store.get(1).map(|s| s.value.as_str()), Some("v"));
         assert_eq!(runtime.config.cooldown_seconds, 5);
+    }
+
+    #[test]
+    fn apply_config_text_updates_state_config() {
+        let mod_ = SkinsRestorer::new();
+        assert_eq!(mod_.state().config.cooldown_seconds, 30);
+        mod_.apply_config_text("cooldown_seconds = 5\nurl_allowed_hosts = [\"example.com\"]\n");
+        assert_eq!(mod_.state().config.cooldown_seconds, 5);
+        assert_eq!(mod_.state().config.url_allowed_hosts, vec!["example.com".to_owned()]);
+        mod_.apply_config_text("invalid = [");
+        assert_eq!(mod_.state().config, crate::config::Config::default());
     }
 
     #[test]
