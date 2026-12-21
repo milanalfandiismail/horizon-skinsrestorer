@@ -235,6 +235,8 @@ Microsoft sign-in is only needed when Horizon has to download Minecraft files fo
 
 Copying prepared files is a fallback for when the official download/prepare fails (for example, no Microsoft login, a headless host, or a download error). Only copy a **complete, already-prepared** folder for the exact same Horizon/Minecraft version from an existing Horizon installation; do not mix files from different versions or copy partial folders, because the prepared files and their manifests are verified against the expected SHA-256 values. Prefer re-downloading from the official site if a file is missing or corrupted.
 
+A note about LWJGL and other game libraries: the files under `libraries/org/lwjgl/` in a Minecraft installation are Mojang's Java-client libraries, not Horizon runtime DLLs, and Horizon's native client/server and this mod do not load them. They are only relevant if you are repairing/reusing a Minecraft Java installation. Their official upstream downloads are on <https://www.lwjgl.org/browse/release/3.4.3/bin> (there are many modules, not just `lwjgl-stb`), but Minecraft's version JSON pins specific modules, classifiers, and hashes (SHA-1/SHA-256), so download only the exact files/versions the version JSON lists and verify their checksums. Do not copy arbitrary LWJGL builds into `libraries/`; the launcher checks them and will reject mismatches. For normal Horizon use, let the official launcher download these files from Mojang (or reuse an existing prepared folder).
+
 If you already have prepared files from another Horizon installation, reuse them instead:
 
 ```bash
