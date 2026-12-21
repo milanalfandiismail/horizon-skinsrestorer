@@ -227,18 +227,23 @@ The process should show `--resources /root/skinsrestorer-export-c666da0/.local/h
 
 ## One-command install scripts (existing server only)
 
-These scripts only build/export the mod and point an **existing** Horizon server's `engine.path` at the exported engine. They do not create a server, install Horizon, or download/prepare game files; use the manual steps above for those.
+These scripts attach the mod to an **existing** Horizon server by building/exporting it and pointing `engine.path` at the exported engine. They do not create a new server/world.
+
+On Ubuntu/Linux, `install-mod.sh` is self-contained: by default it installs missing apt dependencies (`curl`, `build-essential`, `libxkbcommon-x11-0`, `libxcb-xkb1`, etc.), downloads `horizon-launcher` 0.2.111 and verifies its SHA-256 when the launcher is missing, installs the requested Horizon version in the launcher, updates `horizon-server` to that version, reuses the server's prepared `game-files` (or runs `horizon-launcher prepare --download`), builds the export, and sets `engine.path`. No manual setup step is needed on a fresh Ubuntu server.
 
 ### Ubuntu / Linux
 
 ```bash
 chmod +x install-mod.sh
-./install-mod.sh --server-dir ~/jomokers --restart
+./install-mod.sh --server-dir "/root/Minecraft Server/lannnnnn" \
+  --version nightly-2026-12-20-c666da0 --restart
 ```
 
 - Defaults: server folder is the current folder if it contains `server.toml`, otherwise `~/jomokers`; mod folder is the folder containing `install-mod.sh`; version is `nightly-2026-12-20-c666da0`; export folder is `~/skinsrestorer-export-c666da0`.
 - If the export already exists, the script uses it without rebuilding. Pass `--rebuild` to rebuild after changing the mod source.
-- Requires `horizon-launcher` and `horizon-server` on `PATH` (or pass `--launcher PATH` / set `HORIZON_SERVER`).
+- Server auto-update happens before files are copied; prepared files are copied from the server's existing `game-files/horizon-client` into the launcher version directory with symlinks dereferenced (`cp -aL`). If none are found, the script runs `horizon-launcher prepare --download`, which needs a signed-in Microsoft account owning Minecraft: Java Edition (`horizon-launcher account sign-in`).
+- `--no-update-server` skips `horizon-server update`; `--no-bootstrap` skips dependency/launcher/version/game-file setup and behaves like the manual workflow.
+- Requires `horizon-server` on `PATH` (or set `HORIZON_SERVER`); the launcher is auto-downloaded unless present, or pass `--launcher PATH`.
 - `--no-config` only builds the export without editing `server.toml`. `--version TAG` selects another Horizon version, and `--export-dir DIR` changes the export folder.
 - Run `./install-mod.sh --help` for all options.
 
@@ -258,7 +263,7 @@ install-mod.bat -ServerDir C:\servers\jomokers -Restart
 
 - Defaults: server folder is the current folder if it contains `server.toml`, otherwise `%USERPROFILE%\jomokers`; mod folder is the folder containing `install-mod.ps1`; version is `nightly-2026-12-20-c666da0`; export folder is `%USERPROFILE%\skinsrestorer-export-c666da0`.
 - If the export already exists, the script uses it without rebuilding. Pass `-Rebuild` to rebuild after changing the mod source.
-- Requires `horizon-launcher.exe` and `horizon-server.exe` on `PATH` (or pass `-Launcher PATH` / `-HorizonServer PATH`; `horizon-server.exe` is also auto-detected in `%LOCALAPPDATA%\Horizon`).
+- Requires `horizon-launcher.exe` and `horizon-server.exe` on `PATH` (or pass `-Launcher PATH` / `-HorizonServer PATH`; `horizon-server.exe` is also auto-detected in `%LOCALAPPDATA%\Horizon`). Unlike `install-mod.sh`, the PowerShell script does not yet auto-download the launcher, update the server, or copy prepared game files; run the manual Windows steps above first if needed.
 - `-NoConfig` only builds the export without editing `server.toml`. `-Version TAG` selects another Horizon version, and `-ExportDir DIR` changes the export folder.
 - Run `.\install-mod.ps1 -Help` for all options.
 
