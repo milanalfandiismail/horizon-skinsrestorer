@@ -18,6 +18,7 @@ UPDATE_SERVER=1
 REBUILD=0
 RESTART=0
 NO_CONFIG=0
+FRESH=0
 
 usage() {
   cat <<'EOF'
@@ -46,10 +47,12 @@ Options:
   --rebuild          Build again even if the exported engine already exists
   --restart          Restart the server after updating engine.path
   --no-config        Only build the export; do not edit server config
+  --fresh            Remove generated launcher version, launcher binary, and export first, then set up from scratch
   -h, --help         Show this help
 
 Examples:
   ./install-mod.sh --server-dir /path/to/your-server --restart
+  ./install-mod.sh --server-dir /path/to/your-server --fresh --restart
   ./install-mod.sh --server-dir /path/to/your-server --no-bootstrap --rebuild --restart
 EOF
 }
@@ -69,6 +72,7 @@ while [[ $# -gt 0 ]]; do
     --rebuild)    REBUILD=1; shift ;;
     --restart)    RESTART=1; shift ;;
     --no-config)  NO_CONFIG=1; shift ;;
+    --fresh)      FRESH=1; shift ;;
     -h|--help)    usage; exit 0 ;;
     --)           shift; break ;;
     -*)           echo "error: unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -242,6 +246,15 @@ ensure_prepared_files() {
 
   has_prepared_files || die "prepared files are incomplete under $(version_dir)/.local/horizon-client (horizon-resources.json missing)"
 }
+
+if [[ "$FRESH" -eq 1 ]]; then
+  echo "==> Fresh setup: removing generated launcher/version/export state (keeping server world, config, and prepared game files)"
+  rm -rf "$(version_dir)"
+  fresh_export="${EXPORT_DIR:-$HOME/skinsrestorer-export-${VERSION##*-}}"
+  rm -rf "$fresh_export"
+  rm -f /usr/local/bin/horizon-launcher "$HOME/.local/bin/horizon-launcher"
+  LAUNCHER=""
+fi
 
 if [[ "$BOOTSTRAP" -eq 1 ]]; then
   ensure_deps

@@ -131,6 +131,9 @@ git clone https://github.com/milanalfandiismail/horizon-skinsrestorer.git ~/hori
 cd ~/horizon-skinsrestorer
 chmod +x install-mod.sh
 ./install-mod.sh --server-dir "$SERVER_DIR" --restart
+
+# Untuk setup ulang dari awal (hapus launcher, versi launcher, dan export; world/server.toml/game-files tetap aman):
+./install-mod.sh --server-dir "$SERVER_DIR" --fresh --restart
 ```
 
 Then verify the server and logs:
@@ -141,7 +144,7 @@ horizon-server --dir "$SERVER_DIR" logs -n 80
 pgrep -af horizon-engine
 ```
 
-The output of `pgrep` should show `--resources .../skinsrestorer-export-c666da0/.local/horizon-client/...` and the exported engine path. Use `--no-bootstrap`, `--no-update-server`, `--rebuild`, or `--version TAG` when you need manual control; the steps below are the manual equivalent.
+The output of `pgrep` should show `--resources .../skinsrestorer-export-c666da0/.local/horizon-client/...` and the exported engine path. Use `--fresh` to wipe only the generated launcher/version/export and redo the setup from scratch while keeping the server world, `server.toml`, and prepared `game-files`. Use `--no-bootstrap`, `--no-update-server`, `--rebuild`, or `--version TAG` when you need manual control; the steps below are the manual equivalent.
 
 ### Manual Ubuntu setup
 
