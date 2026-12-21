@@ -25,7 +25,7 @@ points an existing Horizon server's engine.path at the exported engine.
 
 Options:
   -ServerDir DIR     Existing server folder containing server.toml
-                     (default: current folder if it has server.toml, else ~\jomokers)
+                     (default: current folder if it has server.toml; otherwise pass -ServerDir)
   -ModDir DIR        Mod source folder (default: folder containing this script)
   -Version TAG       Horizon version/tag to build against
                      (default: nightly-2026-12-20-c666da0 or `$env:HORIZON_VERSION)
@@ -39,8 +39,8 @@ Options:
   -Help              Show this help
 
 Examples:
-  .\install-mod.ps1 -ServerDir C:\servers\jomokers -Restart
-  .\install-mod.ps1 -ServerDir C:\servers\jomokers -Rebuild -Restart
+  .\install-mod.ps1 -ServerDir C:\servers\my-server -Restart
+  .\install-mod.ps1 -ServerDir C:\servers\my-server -Rebuild -Restart
 "@ | Write-Host
     exit 0
 }
@@ -90,8 +90,6 @@ if (-not $NoConfig) {
     if (-not $ServerDir) {
         if (Test-Path -LiteralPath (Join-Path (Get-Location) "server.toml")) {
             $ServerDir = (Get-Location).Path
-        } elseif (Test-Path -LiteralPath (Join-Path $HOME "jomokers\server.toml")) {
-            $ServerDir = Join-Path $HOME "jomokers"
         }
     }
     if (-not $ServerDir) {

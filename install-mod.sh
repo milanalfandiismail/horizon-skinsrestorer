@@ -34,7 +34,7 @@ version, and reuses the server's prepared game files (or runs
 
 Options:
   --server-dir DIR   Existing server folder containing server.toml
-                     (default: current folder if it has server.toml, else ~/jomokers)
+                     (default: current folder if it has server.toml; otherwise pass this option)
   --mod-dir DIR      Mod source folder (default: folder containing this script)
   --version TAG      Horizon version/tag to build against
                      (default: nightly-2026-12-20-c666da0 or $HORIZON_VERSION)
@@ -49,8 +49,8 @@ Options:
   -h, --help         Show this help
 
 Examples:
-  ./install-mod.sh --server-dir ~/jomokers --restart
-  ./install-mod.sh --server-dir ~/jomokers --no-bootstrap --rebuild --restart
+  ./install-mod.sh --server-dir /path/to/your-server --restart
+  ./install-mod.sh --server-dir /path/to/your-server --no-bootstrap --rebuild --restart
 EOF
 }
 
@@ -93,8 +93,6 @@ if [[ "$NO_CONFIG" -eq 0 ]]; then
   if [[ -z "$SERVER_DIR" ]]; then
     if [[ -f "$PWD/server.toml" ]]; then
       SERVER_DIR="$PWD"
-    elif [[ -f "$HOME/jomokers/server.toml" ]]; then
-      SERVER_DIR="$HOME/jomokers"
     fi
   fi
   [[ -n "$SERVER_DIR" ]] || die "server folder not found; pass --server-dir DIR (must contain server.toml)"

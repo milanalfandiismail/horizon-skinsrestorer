@@ -101,9 +101,9 @@ Or open the launcher's Mods page and press **Build**.
 ### 4. Run the server with the mod
 
 ```powershell
-horizon-server --dir C:\servers\jomokers config set engine.path=C:\skinsrestorer-export\horizon-engine.exe
-horizon-server --dir C:\servers\jomokers restart
-horizon-server --dir C:\servers\jomokers status
+horizon-server --dir C:\servers\my-server config set engine.path=C:\skinsrestorer-export\horizon-engine.exe
+horizon-server --dir C:\servers\my-server restart
+horizon-server --dir C:\servers\my-server status
 ```
 
 The server must use the exported engine; pointing at the old `horizon-engine.exe` will not load this mod.
@@ -124,17 +124,20 @@ Tested on Ubuntu 22.04+ (the launcher requires glibc 2.35 or newer).
 If `horizon-server` is already installed and the server folder already contains `server.toml`, the script can do everything automatically: install missing apt dependencies, download and SHA-256-verify `horizon-launcher` 0.2.111, update `horizon-server` to `nightly-2026-12-20-c666da0`, install that version in the launcher, reuse the server's prepared `game-files` (or run `prepare --download`), build the mod export, set `engine.path`, and restart.
 
 ```bash
+# Folder server yang berisi server.toml (ganti sesuai lokasi server Anda)
+SERVER_DIR="/path/to/your-server"
+
 git clone https://github.com/milanalfandiismail/horizon-skinsrestorer.git ~/horizon-skinsrestorer
 cd ~/horizon-skinsrestorer
 chmod +x install-mod.sh
-./install-mod.sh --server-dir "/root/Minecraft Server/lannnnnn" --restart
+./install-mod.sh --server-dir "$SERVER_DIR" --restart
 ```
 
 Then verify the server and logs:
 
 ```bash
-horizon-server --dir "/root/Minecraft Server/lannnnnn" status
-horizon-server --dir "/root/Minecraft Server/lannnnnn" logs -n 80
+horizon-server --dir "$SERVER_DIR" status
+horizon-server --dir "$SERVER_DIR" logs -n 80
 pgrep -af horizon-engine
 ```
 
@@ -232,9 +235,9 @@ Then run the `native-build` command again.
 ### 5. Point the server at the exported engine
 
 ```bash
-horizon-server --dir ~/jomokers config set \
+horizon-server --dir "$SERVER_DIR" config set \
   engine.path=/root/skinsrestorer-export-c666da0/horizon-engine
-horizon-server --dir ~/jomokers restart
+horizon-server --dir "$SERVER_DIR" restart
 pgrep -af horizon-engine
 ```
 
@@ -257,12 +260,13 @@ On Ubuntu/Linux, `install-mod.sh` is self-contained: by default it installs miss
 ### Ubuntu / Linux
 
 ```bash
+SERVER_DIR="/path/to/your-server"   # folder yang berisi server.toml
 chmod +x install-mod.sh
-./install-mod.sh --server-dir "/root/Minecraft Server/lannnnnn" \
+./install-mod.sh --server-dir "$SERVER_DIR" \
   --version nightly-2026-12-20-c666da0 --restart
 ```
 
-- Defaults: server folder is the current folder if it contains `server.toml`, otherwise `~/jomokers`; mod folder is the folder containing `install-mod.sh`; version is `nightly-2026-12-20-c666da0`; export folder is `~/skinsrestorer-export-c666da0`.
+- Defaults: server folder is the current folder if it contains `server.toml`, otherwise pass `--server-dir DIR`; mod folder is the folder containing `install-mod.sh`; version is `nightly-2026-12-20-c666da0`; export folder is `~/skinsrestorer-export-c666da0`.
 - If the export already exists, the script uses it without rebuilding. Pass `--rebuild` to rebuild after changing the mod source.
 - Server auto-update happens before files are copied; prepared files are copied from the server's existing `game-files/horizon-client` into the launcher version directory with symlinks dereferenced (`cp -aL`). If none are found, the script runs `horizon-launcher prepare --download`, which needs a signed-in Microsoft account owning Minecraft: Java Edition (`horizon-launcher account sign-in`).
 - `--no-update-server` skips `horizon-server update`; `--no-bootstrap` skips dependency/launcher/version/game-file setup and behaves like the manual workflow.
@@ -273,18 +277,18 @@ chmod +x install-mod.sh
 ### Windows (PowerShell or cmd)
 
 ```powershell
-.\install-mod.ps1 -ServerDir C:\servers\jomokers -Restart
+.\install-mod.ps1 -ServerDir C:\servers\my-server -Restart
 # after changing the mod source:
-.\install-mod.ps1 -ServerDir C:\servers\jomokers -Rebuild -Restart
+.\install-mod.ps1 -ServerDir C:\servers\my-server -Rebuild -Restart
 ```
 
 From `cmd.exe`, use the batch wrapper (it forwards all arguments to the PowerShell script):
 
 ```bat
-install-mod.bat -ServerDir C:\servers\jomokers -Restart
+install-mod.bat -ServerDir C:\servers\my-server -Restart
 ```
 
-- Defaults: server folder is the current folder if it contains `server.toml`, otherwise `%USERPROFILE%\jomokers`; mod folder is the folder containing `install-mod.ps1`; version is `nightly-2026-12-20-c666da0`; export folder is `%USERPROFILE%\skinsrestorer-export-c666da0`.
+- Defaults: server folder is the current folder if it contains `server.toml`, otherwise pass `-ServerDir DIR`; mod folder is the folder containing `install-mod.ps1`; version is `nightly-2026-12-20-c666da0`; export folder is `%USERPROFILE%\skinsrestorer-export-c666da0`.
 - If the export already exists, the script uses it without rebuilding. Pass `-Rebuild` to rebuild after changing the mod source.
 - Requires `horizon-launcher.exe` and `horizon-server.exe` on `PATH` (or pass `-Launcher PATH` / `-HorizonServer PATH`; `horizon-server.exe` is also auto-detected in `%LOCALAPPDATA%\Horizon`). Unlike `install-mod.sh`, the PowerShell script does not yet auto-download the launcher, update the server, or copy prepared game files; run the manual Windows steps above first if needed.
 - `-NoConfig` only builds the export without editing `server.toml`. `-Version TAG` selects another Horizon version, and `-ExportDir DIR` changes the export folder.
