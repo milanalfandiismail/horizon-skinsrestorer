@@ -61,7 +61,7 @@ horizon-launcher install nightly-2026-12-20-c666da0
 ### 2. Get the mod source
 
 ```powershell
-git clone <repo-url> horizon-skinsrestorer
+git clone https://github.com/milanalfandiismail/horizon-skinsrestorer.git horizon-skinsrestorer
 cd horizon-skinsrestorer
 ```
 
@@ -165,7 +165,7 @@ horizon-launcher prepare --download
 ### 3. Get the mod source
 
 ```bash
-git clone <repo-url> ~/horizon-skinsrestorer
+git clone https://github.com/milanalfandiismail/horizon-skinsrestorer.git ~/horizon-skinsrestorer
 cd ~/horizon-skinsrestorer
 ```
 
