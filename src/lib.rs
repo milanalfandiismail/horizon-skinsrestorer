@@ -26,6 +26,56 @@ impl Hooks for SkinsRestorer {
         self.on_config(&event.config);
     }
 
+    fn server_started(
+        &self,
+        host: &mut dyn mod_api::ServerHost,
+        _: &mut mod_api::ServerStartedEvent,
+    ) {
+        let mut state = self.state_mut();
+        state.reset_session_state();
+        let path = match mod_api::ConfigPath::new(mod_state::STORE_FILE) {
+            Ok(path) => path,
+            Err(error) => {
+                mod_state::log_warn(
+                    host,
+                    &format!("{}: cannot build data path: {error}", mod_state::MOD_ID),
+                );
+                state.store = store::SkinStore::default();
+                return;
+            }
+        };
+        match host.data_files().read(&path) {
+            Ok(bytes) => match store::from_json(&bytes) {
+                Ok(loaded) => state.store = loaded,
+                Err(error) => {
+                    mod_state::log_warn(
+                        host,
+                        &format!(
+                            "{}: cannot parse {} ({error}); starting empty",
+                            mod_state::MOD_ID,
+                            mod_state::STORE_FILE
+                        ),
+                    );
+                    state.store = store::SkinStore::default();
+                }
+            },
+            Err(mod_api::ConfigFileError::NotFound) => {
+                state.store = store::SkinStore::default();
+            }
+            Err(error) => {
+                mod_state::log_warn(
+                    host,
+                    &format!(
+                        "{}: cannot read {}: {error}; starting empty",
+                        mod_state::MOD_ID,
+                        mod_state::STORE_FILE
+                    ),
+                );
+                state.store = store::SkinStore::default();
+            }
+        }
+    }
+
     fn player_login_profile(&self, event: &mut mod_api::PlayerLoginProfileEvent<'_>) {
         let mut state = self.state_mut();
         let stored = state.store.get(event.player).cloned();

@@ -5,6 +5,8 @@ use std::sync::atomic::AtomicBool;
 use crate::config::Config;
 use crate::store::{SkinStore, StoredSkin};
 
+pub const MOD_ID: &str = "skinsrestorer";
+pub const STORE_FILE: &str = "skins.json";
 pub const LOOKUP_TIMEOUT_TICKS: u64 = 600;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +63,38 @@ impl SkinsRestorer {
         let mod_ = Self::new();
         mod_.state_mut().store.set(uuid, skin);
         mod_
+    }
+}
+
+pub(crate) fn log_warn(host: &dyn mod_api::ServerHost, line: &str) {
+    let _ = host
+        .messages()
+        .console_log(MOD_ID, mod_api::ConsoleLevel::Warn, line);
+}
+
+pub(crate) fn save_store(
+    host: &mut dyn mod_api::ServerHost,
+    state: &mut Runtime,
+) -> Result<(), ()> {
+    let path = match mod_api::ConfigPath::new(STORE_FILE) {
+        Ok(path) => path,
+        Err(error) => {
+            log_warn(host, &format!("{MOD_ID}: cannot build data path: {error}"));
+            return Err(());
+        }
+    };
+    match host
+        .data_files()
+        .write(&path, &crate::store::to_json(&state.store))
+    {
+        Ok(()) => {
+            state.store.clear_dirty();
+            Ok(())
+        }
+        Err(error) => {
+            log_warn(host, &format!("{MOD_ID}: cannot write {STORE_FILE}: {error}"));
+            Err(())
+        }
     }
 }
 
