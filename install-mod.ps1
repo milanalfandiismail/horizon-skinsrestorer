@@ -120,7 +120,7 @@ if (-not (Test-Path -LiteralPath $Engine) -or $Rebuild) {
         New-Item -ItemType Directory -Path $parent -Force | Out-Null
     }
 
-    & $Launcher native-lock $ModDir
+    & $Launcher native-lock $ModDir --update-lock
     if ($LASTEXITCODE -ne 0) { Fail "horizon-launcher native-lock failed (exit $LASTEXITCODE)" }
 
     & $Launcher native-build $ModDir `

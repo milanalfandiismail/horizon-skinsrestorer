@@ -274,7 +274,7 @@ if [[ ! -f "$ENGINE" || "$REBUILD" -eq 1 ]]; then
   echo "    mod:    $MOD_DIR"
   echo "    export: $EXPORT_DIR"
   mkdir -p "$(dirname "$EXPORT_DIR")"
-  "$LAUNCHER" native-lock "$MOD_DIR"
+  "$LAUNCHER" native-lock "$MOD_DIR" --update-lock
   "$LAUNCHER" native-build "$MOD_DIR" \
     --server-output "$EXPORT_DIR" \
     --version "$VERSION" \

@@ -74,7 +74,7 @@ For local unit tests/development you need Rust 1.95+ (`rustup`), plus Git. The l
 Launcher build against the pinned version:
 
 ```powershell
-horizon-launcher native-lock .
+horizon-launcher native-lock . --update-lock
 horizon-launcher native-build . `
   --server-output C:\skinsrestorer-export `
   --version nightly-2026-12-20-c666da0 `
@@ -210,7 +210,7 @@ cd ~/skinsrestorer-mod
 
 ```bash
 cd ~/skinsrestorer-mod
-horizon-launcher native-lock .
+horizon-launcher native-lock . --update-lock
 horizon-launcher native-build . \
   --server-output ~/skinsrestorer-export-c666da0 \
   --version nightly-2026-12-20-c666da0 \
@@ -361,7 +361,7 @@ If the server cannot find the game files, set `engine.resources` to the prepared
 ## Build and test locally
 
 ```bash
-horizon-launcher native-lock .
+horizon-launcher native-lock . --update-lock
 cargo test
 ```
 
