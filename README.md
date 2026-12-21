@@ -119,6 +119,29 @@ The server must use the exported engine; pointing at the old `horizon-engine.exe
 
 Tested on Ubuntu 22.04+ (the launcher requires glibc 2.35 or newer).
 
+### One-command automatic install (existing server)
+
+If `horizon-server` is already installed and the server folder already contains `server.toml`, the script can do everything automatically: install missing apt dependencies, download and SHA-256-verify `horizon-launcher` 0.2.111, update `horizon-server` to `nightly-2026-12-20-c666da0`, install that version in the launcher, reuse the server's prepared `game-files` (or run `prepare --download`), build the mod export, set `engine.path`, and restart.
+
+```bash
+git clone https://github.com/milanalfandiismail/horizon-skinsrestorer.git ~/horizon-skinsrestorer
+cd ~/horizon-skinsrestorer
+chmod +x install-mod.sh
+./install-mod.sh --server-dir "/root/Minecraft Server/lannnnnn" --restart
+```
+
+Then verify the server and logs:
+
+```bash
+horizon-server --dir "/root/Minecraft Server/lannnnnn" status
+horizon-server --dir "/root/Minecraft Server/lannnnnn" logs -n 80
+pgrep -af horizon-engine
+```
+
+The output of `pgrep` should show `--resources .../skinsrestorer-export-c666da0/.local/horizon-client/...` and the exported engine path. Use `--no-bootstrap`, `--no-update-server`, `--rebuild`, or `--version TAG` when you need manual control; the steps below are the manual equivalent.
+
+### Manual Ubuntu setup
+
 ### 1. Install system packages
 
 ```bash
