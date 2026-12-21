@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::sync::RwLock;
-use std::sync::atomic::AtomicBool;
 
 use crate::config::Config;
 use crate::store::{SkinStore, StoredSkin};
@@ -37,7 +36,6 @@ impl Runtime {
 #[derive(Default)]
 pub struct SkinsRestorer {
     state: RwLock<Runtime>,
-    loaded: AtomicBool,
 }
 
 impl SkinsRestorer {

@@ -4,7 +4,6 @@ use crate::messages;
 use crate::mod_state::{self, LOOKUP_TIMEOUT_TICKS, PendingLookup, Runtime, SkinsRestorer};
 use crate::skin;
 use crate::store::StoredSkin;
-use mod_api::prelude::*;
 use mod_api::{Flow, PlayerRef, ProfileResolution, ServerHost, Text};
 
 pub fn cooldown_remaining(last_tick: Option<u64>, now: u64, cooldown_seconds: u64) -> u64 {
@@ -115,7 +114,7 @@ pub fn on_tick(mod_: &SkinsRestorer, host: &mut dyn ServerHost) {
                         save_after_change(host, &mut state);
                     }
                     None => {
-                        if let Some(player) = host.player(uuid) {
+                        if host.player(uuid).is_some() {
                             feedback(host, messages::SKIN_NOT_FOUND);
                         }
                     }
@@ -123,7 +122,7 @@ pub fn on_tick(mod_: &SkinsRestorer, host: &mut dyn ServerHost) {
             }
             ProfileResolution::Done(None) => {
                 let _ = mod_.state_mut().pending.remove(&uuid);
-                if let Some(player) = host.player(uuid) {
+                if host.player(uuid).is_some() {
                     feedback(host, messages::SKIN_NOT_FOUND);
                 }
             }
