@@ -66,6 +66,12 @@ fn apply_skin(host: &mut dyn ServerHost, player: PlayerRef, skin: &StoredSkin) {
     let _ = player.apply_skin(host);
 }
 
+fn tell_player(host: &mut dyn ServerHost, uuid: u128, line: &str) {
+    if let Some(player) = host.player(uuid) {
+        let _ = player.tell(host, Text::literal(line));
+    }
+}
+
 fn save_after_change(host: &mut dyn ServerHost, state: &mut Runtime) {
     if mod_state::save_store(host, state).is_err() {
         feedback(host, messages::STORE_SAVE_FAILED);
@@ -92,9 +98,7 @@ pub fn on_tick(mod_: &SkinsRestorer, host: &mut dyn ServerHost) {
                 if pending_is_expired(lookup.started_tick, now) {
                     let removed = mod_.state_mut().pending.remove(&uuid).is_some();
                     if removed {
-                        if host.player(uuid).is_some() {
-                            feedback(host, messages::LOOKUP_TIMEOUT);
-                        }
+                        tell_player(host, uuid, messages::LOOKUP_TIMEOUT);
                     }
                 }
             }
@@ -108,23 +112,19 @@ pub fn on_tick(mod_: &SkinsRestorer, host: &mut dyn ServerHost) {
                         }
                         if let Some(player) = host.player(uuid) {
                             apply_skin(host, player, &stored);
-                            feedback(host, messages::SKIN_APPLIED);
+                            tell_player(host, uuid, messages::SKIN_APPLIED);
                         }
                         let mut state = mod_.state_mut();
                         save_after_change(host, &mut state);
                     }
                     None => {
-                        if host.player(uuid).is_some() {
-                            feedback(host, messages::SKIN_NOT_FOUND);
-                        }
+                        tell_player(host, uuid, messages::SKIN_NOT_FOUND);
                     }
                 }
             }
             ProfileResolution::Done(None) => {
                 let _ = mod_.state_mut().pending.remove(&uuid);
-                if host.player(uuid).is_some() {
-                    feedback(host, messages::SKIN_NOT_FOUND);
-                }
+                tell_player(host, uuid, messages::SKIN_NOT_FOUND);
             }
             _ => {}
         }
