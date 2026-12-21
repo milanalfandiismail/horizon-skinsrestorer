@@ -4,14 +4,14 @@ Unofficial native Horizon server mod that ports the core SkinsRestorer features:
 
 Inspired by [SkinsRestorer](https://github.com/SkinsRestorer/SkinsRestorer) (GPL-3.0). This project is not affiliated with or endorsed by the SkinsRestorer team.
 
-## Usage
+## Features
 
 - `/skin set <player_name>` — look up a Mojang account by name and apply its skin (asynchronous; the result is reported when the lookup finishes or times out after 30 seconds).
 - `/skin own` — restore the player's own original skin.
 - `/skin clear` — remove the stored skin for the player.
 - `/skin url <url>` — apply a skin from an `http`/`https` image URL. Only available in offline mode; the URL host must be in `url_allowed_hosts`.
-
-All players may use the commands (no permission system integration yet).
+- Applies immediately to the player's own view and to other players (needs Horizon `c666da0` or newer; older builds only update other players and need a rejoin).
+- All players may use the commands (no permission system integration yet).
 
 ## Config
 
@@ -29,42 +29,222 @@ Skin data is stored in `skins.json` in the mod data directory managed by Horizon
 
 ## Requirements
 
-- Horizon server/engine built from `c666da0` or newer for immediate own-view skin refresh (`player_apply_skin`); older builds only update other players and require rejoin.
-- The manifest `horizon-mod.toml` pins the exact Horizon and mixins commits and uses the `registries` capability for native dependencies.
+- Horizon server/client build `c666da0ce8ba97d5542e9d321d40f9df10455e29` or newer. `horizon-mod.toml` pins the exact Horizon and mixins commits.
+- The mod uses native registry crates (`serde`, `serde_json`, `toml`, `base64`), so `horizon-mod.toml` enables the `registries` capability and `Cargo.lock` must be kept.
+- The standalone server export and the server must be built for the **same OS and CPU architecture** (Windows x64, Linux x86-64, etc.).
+- Build users must trust native code: the mod and its registry dependencies compile and run with your rights.
 
-## Build and test
+## Quick start (Windows)
 
-Run unit tests with the SDK fetched into `.horizon/sdk`:
+Run the PowerShell commands in an ordinary (non-admin) PowerShell.
 
-```sh
+### 1. Install Horizon
+
+```powershell
+irm https://dl.playhorizon.dev/install/install.ps1 | iex
+```
+
+This installs `horizon-server` and `horizon-prepare` into `%LOCALAPPDATA%\Horizon` and adds them to `PATH`. It needs OpenSSL 3 to verify the signed release list; Git for Windows provides OpenSSL 3.
+
+For the server you also need the game files. Either use the Horizon launcher (recommended for a headless/server box) or prepare from your own Minecraft copy.
+
+Install the launcher from <https://playhorizon.dev/download> (Windows zip or `horizon-launcher-setup.exe`), put `horizon-launcher.exe` on `PATH`, then:
+
+```powershell
+horizon-launcher account sign-in
+horizon-launcher prepare --download
+horizon-launcher install nightly-2026-12-20-c666da0
+```
+
+`account sign-in` prints a link and code for the Microsoft account that owns Minecraft: Java Edition. `prepare --download` downloads the matching game files from Mojang.
+
+### 2. Get the mod source
+
+```powershell
+git clone <repo-url> horizon-skinsrestorer
+cd horizon-skinsrestorer
+```
+
+If you received a source tarball instead, extract it with `tar xzf skinsrestorer-mod.tar.gz --no-same-owner` on Linux, or `tar -xzf skinsrestorer-mod.tar.gz` in PowerShell.
+
+### 3. Build the mod
+
+For local unit tests/development you need Rust 1.95+ (`rustup`), plus Git. The launcher route below does **not** use your system Rust: it installs and manages its own pinned Rust toolchain and SDK slices.
+
+Launcher build against the pinned version:
+
+```powershell
 horizon-launcher native-lock .
-cargo test
+horizon-launcher native-build . `
+  --server-output C:\skinsrestorer-export `
+  --version nightly-2026-12-20-c666da0 `
+  --trust-native-code
+```
+
+Output: `C:\skinsrestorer-export\horizon-engine.exe` plus the prepared resources and staged native libraries. Keep the whole export folder together.
+
+To build an `.hmod` package for sharing/testing with `cargo horizon-mod` (Rust 1.95+):
+
+```powershell
+cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
 cargo horizon-mod build
 ```
 
-Build a standalone server export (same OS/architecture as the server):
+The package is written to `target\horizon-mod\skinsrestorer.hmod`. Share the `.hmod`; users' Horizon launchers compile it for their own instance/build. For a client instance you can instead build directly:
 
-```sh
+```powershell
+horizon-launcher native-build C:\path\to\horizon-skinsrestorer --instance <instance-name> --trust-native-code
+```
+
+Or open the launcher's Mods page and press **Build**.
+
+### 4. Run the server with the mod
+
+```powershell
+horizon-server --dir C:\servers\jomokers config set engine.path=C:\skinsrestorer-export\horizon-engine.exe
+horizon-server --dir C:\servers\jomokers restart
+horizon-server --dir C:\servers\jomokers status
+```
+
+The server must use the exported engine; pointing at the old `horizon-engine.exe` will not load this mod.
+
+### Windows DLL and compiler notes
+
+- You do **not** download Horzion runtime DLLs manually. `horizon-launcher native-build` downloads the matching SDK slices and manages the Rust toolchain. On Windows x64 it places the GNU runtime DLLs (`libgcc_s_seh-1.dll`, `libwinpthread-1.dll`) beside the built executable, and the compiled mod library (`horizon_mod_*.dll`) stays in the launcher's staged native build folder. Keep that folder intact.
+- Windows release binaries link the C runtime in; only Windows system DLLs are expected at runtime. If you get a missing-DLL error, make sure you are running the engine from the export/staged build folder (with its DLLs beside it), not a copied standalone EXE.
+- If the build asks for a linker or MSVC tools, install Visual Studio Build Tools with **Desktop development with C++** (the launcher installs/uses its pinned Rust toolchain, but Windows still needs the linker for native registry crates).
+- Do not copy a Linux export to Windows or vice versa; build on the same OS/architecture as the server.
+
+## Quick start (Ubuntu / Linux server)
+
+Tested on Ubuntu 22.04+ (the launcher requires glibc 2.35 or newer).
+
+### 1. Install system packages
+
+```bash
+sudo apt update
+sudo apt install -y curl git unzip build-essential openssl ca-certificates \
+  libxkbcommon-x11-0 libxcb-xkb1
+```
+
+- `build-essential` provides `cc`/linker for native mod builds.
+- `openssl` (OpenSSL 3) is needed by the Horizon installer to verify the signed release list.
+- `libxkbcommon-x11-0` and `libxcb-xkb1` are needed by the launcher on Linux (including headless/WSL setups).
+- Rust (`rustup`) is only required for `cargo test`/`cargo horizon-mod`; the launcher build uses its own managed toolchain.
+
+### 2. Install Horizon server tools and launcher
+
+Install the server tools:
+
+```bash
+curl -fsSL https://dl.playhorizon.dev/install/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+This installs `horizon-server`, `horizon-prepare`, and the release under `~/.local/share/horizon/`.
+
+The installer does **not** install `horizon-launcher`. Download the Linux launcher (`.tar.gz` or AppImage) from <https://playhorizon.dev/download>, then for example:
+
+```bash
+mkdir -p /tmp/horizon-launcher
+tar -xzf ~/horizon-launcher-linux-x86_64.tar.gz -C /tmp/horizon-launcher
+sudo install -m 755 /tmp/horizon-launcher/horizon-launcher /usr/local/bin/horizon-launcher
+horizon-launcher --version
+```
+
+Install the exact build matching the mod and prepare game files. On a headless server:
+
+```bash
+horizon-launcher install nightly-2026-12-20-c666da0
+horizon-launcher account sign-in
+horizon-launcher prepare --download
+```
+
+`account sign-in` prints a link/code for a Microsoft account that owns Minecraft: Java Edition. `prepare --download` fetches the matching game files from Mojang (Java 25 is downloaded automatically if needed). If the server already has prepared files from another installed version, `horizon-launcher install` may say they are prepared already; that is fine as long as the version directory has a real `.local/horizon-client` directory.
+
+### 3. Get the mod source
+
+```bash
+git clone <repo-url> ~/horizon-skinsrestorer
+cd ~/horizon-skinsrestorer
+```
+
+From a tarball (recommended if you copy from Windows to Linux):
+
+```bash
+scp skinsrestorer-mod.tar.gz root@<server>:/root/
+# on the server
+tar xzf ~/skinsrestorer-mod.tar.gz --no-same-owner
+cd ~/skinsrestorer-mod
+```
+
+`--no-same-owner` avoids harmless `Cannot change ownership` warnings when the archive was made on Windows.
+
+### 4. Build and export the server engine
+
+```bash
+cd ~/skinsrestorer-mod
+horizon-launcher native-lock .
 horizon-launcher native-build . \
-  --server-output ~/skinsrestorer-export \
+  --server-output ~/skinsrestorer-export-c666da0 \
   --version nightly-2026-12-20-c666da0 \
   --trust-native-code
 ```
 
-Then point the server at the exported engine in `server.toml`:
+Successful output ends with `Built the server engine: /root/skinsrestorer-export-c666da0/horizon-engine`.
 
-```sh
-horizon-server --dir ~/jomokers config set \
-  engine.path=/root/skinsrestorer-export/horizon-engine
-horizon-server --dir ~/jomokers restart
+If the launcher fails with `the source path is neither a regular file nor a symlink to a regular file` while copying `.local`, the version directory's `.local` contains a symlink/dirty copy. Replace it with a real directory:
+
+```bash
+V=/root/.local/share/horizon-launcher/versions/nightly-2026-12-20-c666da0
+rm -rf "$V/.local"
+mkdir -p "$V/.local"
+cp -aL /root/.local/share/horizon/game-files/horizon-client \
+  "$V/.local/horizon-client"
+find "$V/.local" -type l | head   # should print nothing
 ```
 
-For offline dedicated servers, the launcher version directory needs prepared game files at `.local/horizon-client` as a real directory (not a symlink) before `native-build`.
+Then run the `native-build` command again.
+
+### 5. Point the server at the exported engine
+
+```bash
+horizon-server --dir ~/jomokers config set \
+  engine.path=/root/skinsrestorer-export-c666da0/horizon-engine
+horizon-server --dir ~/jomokers restart
+pgrep -af horizon-engine
+```
+
+The process should show `--resources /root/skinsrestorer-export-c666da0/.local/horizon-client/...` and the new engine path. Restarting disconnects online players.
+
+### Linux runtime/DLL notes
+
+- The Linux engine is a native ELF executable, not a DLL; the compiled mod is a shared library (`.so`) kept inside the launcher's staged build/export folder. Keep the export folder together.
+- If the engine fails with `GLIBC_2.xx not found`, build the export on the same or an older-glibc Linux than the server (the launcher itself needs glibc 2.35+).
+- If `native-build` fails with a missing compiler/linker (`cc`), install `build-essential`.
+- If a desktop or headless launcher fails to start with a missing `libxkbcommon`/`libxcb` library, install `libxkbcommon-x11-0 libxcb-xkb1`.
+- For a copy of prepared files made by hand, the target folder must be a real directory, not a symlink; use `cp -aL`.
+
+## Build and test locally
+
+```bash
+horizon-launcher native-lock .
+cargo test
+```
+
+`cargo test` uses the SDK fetched into `.horizon/sdk/`. If you are building against a local Horizon checkout instead, adjust the `horizon-mod-api` path dependency in `Cargo.toml` to `../horizon/crates/horizon-mod-api`.
 
 ## Verification
 
 - `cargo test`: 35 passed; 0 failed; 0 ignored.
-- Tested on a dedicated offline server: `/skin set`, `/skin url`, and `/skin clear` apply immediately to both the player's own view and other players, with chat feedback.
+- Tested on a dedicated offline server with Horizon `nightly-2026-12-20-c666da0`: `/skin set`, `/skin url`, and `/skin clear` apply immediately to both the player's own view and other players, with chat feedback.
+
+## Troubleshooting
+
+- **`has no signed SDK ... 404`** — the pinned Horizon version has no published SDK yet. Use an installed/available Nightly version or update the `[native] horizon` pin with `cargo horizon-mod update --horizon <commit>` and rebuild.
+- **`Could not copy .../.local`** — see the Ubuntu `.local` fix above; the prepared resources must contain real files, not symlinks.
+- **`/skin` only autocompletes `clear|own|set|url` and nothing happens** — verify the server engine is the exported engine (step 5) and the mod is loaded; the server logs go to `horizon-server --dir <server-dir> logs`.
+- **Skin updates for other players but not yourself** — your engine is older than `c666da0`; rebuild the export with a newer version.
 
 ## Layout
 
