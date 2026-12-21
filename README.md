@@ -239,6 +239,8 @@ A note about LWJGL and other game libraries: the files under `libraries/org/lwjg
 
 If Horizon reports that a checksum/SHA verification failed, do **not** bypass or edit the manifest: delete the affected file or prepared version folder, then re-download/re-run the official `prepare`/`prepare --download` (or re-download the exact signed release from Horizon's official source). For manually repaired libraries, fetch the exact file from the official source that matches the version JSON hash and verify it with `sha1sum`/`sha256sum`; a copy from another installation is only valid when it is the same version and passes verification.
 
+A common cause of library verification failures is mixing LWJGL variants: Horizon usually expects the standard `lwjgl-<module>-3.4.3...` artifacts (`org.lwjgl:<module>:3.4.3`), while some official Minecraft installs ship patched `lwjgl-<module>-...-minecraft` / `...-mojang-...` builds. Those have different names/hashes and normally fail verification; do not rename them to pretend they match. If the standard module is missing, download the matching module from <https://www.lwjgl.org/browse/release/3.4.3/bin/> and verify its checksum, or let Horizon's official prepare fetch the exact file from its manifest.
+
 If you already have prepared files from another Horizon installation, reuse them instead:
 
 ```bash
