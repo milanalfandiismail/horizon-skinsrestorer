@@ -1,5 +1,6 @@
 use mod_api::{self, Hooks};
 
+pub mod commands;
 pub mod config;
 pub mod messages;
 pub mod mod_state;
@@ -24,6 +25,47 @@ impl Hooks for SkinsRestorer {
 
     fn config_reloading(&self, _: mod_api::HostSide<'_>, event: &mut mod_api::ConfigReloadingEvent<'_>) {
         self.on_config(&event.config);
+    }
+
+    fn register_commands(
+        &self,
+        _: &mut dyn mod_api::ServerHost,
+        event: &mut mod_api::RegisterCommandsEvent<'_>,
+    ) {
+        event.commands.push(mod_api::Command::new("skin set <skin:player_name>"));
+        event.commands.push(mod_api::Command::new("skin own"));
+        event.commands.push(mod_api::Command::new("skin clear"));
+        event.commands.push(mod_api::Command::new("skin url <url:text>"));
+    }
+
+    fn run_mod_command(
+        &self,
+        host: &mut dyn mod_api::ServerHost,
+        event: &mut mod_api::RunModCommandEvent<'_>,
+    ) -> mod_api::Flow {
+        let parsed = commands::parse(&event.command.literals, |name| {
+            match event.command.argument(name) {
+                Some(mod_api::CommandArgumentValue::String(value)) => Some(value.clone()),
+                _ => None,
+            }
+        });
+        let Some(command) = parsed else {
+            return mod_api::Flow::Continue;
+        };
+        let player = match &event.source {
+            mod_api::CommandSource::Player { player, .. } => *player,
+            _ => {
+                let _ = host
+                    .commands()
+                    .feedback(mod_api::Text::literal(messages::PLAYER_ONLY));
+                return mod_api::Flow::Cancel;
+            }
+        };
+        let _ = (command, player);
+        let _ = host
+            .commands()
+            .feedback(mod_api::Text::literal("not implemented yet"));
+        mod_api::Flow::Cancel
     }
 
     fn server_started(
