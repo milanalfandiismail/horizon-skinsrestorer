@@ -11,5 +11,5 @@ capabilities = ["registries"]
 game = "26.3"
 # Exact Horizon commit (40 lowercase hex).
 horizon = "c666da0ce8ba97d5542e9d321d40f9df10455e29"
-# Exact horizon-mixins commit (40 lowercase hex), from THIRD_PARTY_NOTICES.md.
-mixins = "ddd9700b21997c95d95ac6ee5ecafe3830cf622a"
+# Exact horizon-mixins commit (40 lowercase hex), matching the SDK for this Horizon build.
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
