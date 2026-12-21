@@ -231,7 +231,11 @@ These steps create a new server folder, not just attach the mod to an existing o
 
 ### Game files without logging in
 
-Microsoft sign-in is only needed when Horizon has to download Minecraft files for the first time (`prepare --download`). If you already have prepared files from another Horizon installation, reuse them instead:
+Microsoft sign-in is only needed when Horizon has to download Minecraft files for the first time (`prepare --download`). The recommended route is still the official launcher/installer from <https://playhorizon.dev/download> (and the signed release/install tools), because Horizon downloads and verifies its files against their SHA-256/size checks.
+
+Copying prepared files is a fallback for when the official download/prepare fails (for example, no Microsoft login, a headless host, or a download error). Only copy a **complete, already-prepared** folder for the exact same Horizon/Minecraft version from an existing Horizon installation; do not mix files from different versions or copy partial folders, because the prepared files and their manifests are verified against the expected SHA-256 values. Prefer re-downloading from the official site if a file is missing or corrupted.
+
+If you already have prepared files from another Horizon installation, reuse them instead:
 
 ```bash
 # On an existing Horizon server, copy the prepared files into the new server:
