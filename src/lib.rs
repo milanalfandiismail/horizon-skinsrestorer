@@ -1,5 +1,6 @@
 use mod_api::{self, Hooks};
 
+pub mod actions;
 pub mod commands;
 pub mod config;
 pub mod messages;
@@ -61,11 +62,7 @@ impl Hooks for SkinsRestorer {
                 return mod_api::Flow::Cancel;
             }
         };
-        let _ = (command, player);
-        let _ = host
-            .commands()
-            .feedback(mod_api::Text::literal("not implemented yet"));
-        mod_api::Flow::Cancel
+        actions::handle(self, host, player, command)
     }
 
     fn server_started(
