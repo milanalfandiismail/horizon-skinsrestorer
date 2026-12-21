@@ -374,6 +374,7 @@ cargo test
 
 ## Troubleshooting
 
+- **`Cargo.lock already exists; use --update-lock` saat `horizon-launcher native-lock`** — the repository ships a `Cargo.lock`, so let the launcher re-pin it explicitly: `horizon-launcher native-lock . --update-lock` (the install scripts already pass `--update-lock`).
 - **`has no signed SDK ... 404`** — the pinned Horizon version has no published SDK yet. Use an installed/available Nightly version or update the `[native] horizon` pin with `cargo horizon-mod update --horizon <commit>` and rebuild.
 - **`Could not copy .../.local`** — see the Ubuntu `.local` fix above; the prepared resources must contain real files, not symlinks.
 - **`/skin` only autocompletes `clear|own|set|url` and nothing happens** — verify the server engine is the exported engine (step 5) and the mod is loaded; the server logs go to `horizon-server --dir <server-dir> logs`.
