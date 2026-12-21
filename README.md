@@ -110,7 +110,7 @@ The server must use the exported engine; pointing at the old `horizon-engine.exe
 
 ### Windows DLL and compiler notes
 
-- You do **not** download Horzion runtime DLLs manually. `horizon-launcher native-build` downloads the matching SDK slices and manages the Rust toolchain. On Windows x64 it places the GNU runtime DLLs (`libgcc_s_seh-1.dll`, `libwinpthread-1.dll`) beside the built executable, and the compiled mod library (`horizon_mod_*.dll`) stays in the launcher's staged native build folder. Keep that folder intact.
+- You do **not** download Horizon runtime DLLs manually. `horizon-launcher native-build` downloads the matching SDK slices and manages the Rust toolchain. On Windows x64 it places the GNU runtime DLLs (`libgcc_s_seh-1.dll`, `libwinpthread-1.dll`) beside the built executable, and the compiled mod library (`horizon_mod_*.dll`) stays in the launcher's staged native build folder. Keep that folder intact.
 - Windows release binaries link the C runtime in; only Windows system DLLs are expected at runtime. If you get a missing-DLL error, make sure you are running the engine from the export/staged build folder (with its DLLs beside it), not a copied standalone EXE.
 - If the build asks for a linker or MSVC tools, install Visual Studio Build Tools with **Desktop development with C++** (the launcher installs/uses its pinned Rust toolchain, but Windows still needs the linker for native registry crates).
 - Do not copy a Linux export to Windows or vice versa; build on the same OS/architecture as the server.
@@ -224,6 +224,58 @@ The process should show `--resources /root/skinsrestorer-export-c666da0/.local/h
 - If `native-build` fails with a missing compiler/linker (`cc`), install `build-essential`.
 - If a desktop or headless launcher fails to start with a missing `libxkbcommon`/`libxcb` library, install `libxkbcommon-x11-0 libxcb-xkb1`.
 - For a copy of prepared files made by hand, the target folder must be a real directory, not a symlink; use `cp -aL`.
+
+## Create a new server from scratch
+
+These steps create a new server folder, not just attach the mod to an existing one. Use the **same Horizon version** as the mod pin (`nightly-2026-12-20-c666da0`) and build/export on the same OS and CPU architecture as the server.
+
+### Game files without logging in
+
+Microsoft sign-in is only needed when Horizon has to download Minecraft files for the first time (`prepare --download`). If you already have prepared files from another Horizon installation, reuse them instead:
+
+```bash
+# On an existing Horizon server, copy the prepared files into the new server:
+horizon-server --dir ~/server-baru import-resources /root/.local/share/horizon/game-files/horizon-client/26.3
+```
+
+On Windows the equivalent is:
+
+```powershell
+horizon-server --dir C:\servers\server-baru import-resources "C:\path\to\prepared\26.3"
+```
+
+You can also put the prepared folder in the new server's `resources/` directory, or point `engine.resources` at it in `server.toml`. A prepared folder must contain `horizon-resources.json` and be a real directory (not a symlink).
+
+If you want the client/launcher itself to run without Microsoft sign-in, use the unofficial [Horizon Free](https://github.com/0CYBER/horizon-free/releases/latest) fork. It still requires your own Minecraft: Java Edition assets. For a dedicated offline server, `online_mode = false` already needs no player Microsoft account; use the whitelist/firewall if it is exposed publicly.
+
+### Create the server folder
+
+```bash
+mkdir -p ~/server-baru && cd ~/server-baru
+horizon-server init --eula --offline \
+  --world world --port 25565 \
+  --whitelist --player YourName --op YourName --yes
+```
+
+`--offline` sets `online_mode = false` (players join with offline UUIDs); omit it for an online-mode server and add `--no-whitelist` if you do not want a whitelist. On Windows use the same command in PowerShell with a Windows folder, for example `C:\servers\server-baru`. Running `init` without flags asks the same questions interactively.
+
+Attach the exported engine from this mod before the first start:
+
+```bash
+horizon-server --dir ~/server-baru config set \
+  engine.path=/root/skinsrestorer-export-c666da0/horizon-engine
+horizon-server --dir ~/server-baru start
+horizon-server --dir ~/server-baru status
+```
+
+On Windows:
+
+```powershell
+horizon-server --dir C:\servers\server-baru config set engine.path=C:\skinsrestorer-export\horizon-engine.exe
+horizon-server --dir C:\servers\server-baru start
+```
+
+If the server cannot find the game files, set `engine.resources` to the prepared `26.3` folder and restart. To run another server with the same mod, repeat the folder creation and point `engine.path` at the same export folder; keep one export per Horizon version/OS architecture.
 
 ## Build and test locally
 
