@@ -115,6 +115,14 @@ impl Hooks for SkinsRestorer {
         }
     }
 
+    fn server_tick(
+        &self,
+        host: &mut dyn mod_api::ServerHost,
+        _: &mut mod_api::ServerTickEvent<'_>,
+    ) {
+        actions::on_tick(self, host);
+    }
+
     fn player_login_profile(&self, event: &mut mod_api::PlayerLoginProfileEvent<'_>) {
         let mut state = self.state_mut();
         let stored = state.store.get(event.player).cloned();

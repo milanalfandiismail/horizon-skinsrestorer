@@ -1,9 +1,14 @@
-use mod_api::ProfileProperty;
+use mod_api::{GameProfile, ProfileProperty};
 
 use crate::store::StoredSkin;
 
 pub const TEXTURES: &str = "textures";
 const MAX_PROPERTIES: usize = 16;
+
+/// Builds a stored skin from a resolved profile's `textures` property.
+pub fn stored_from_profile(profile: &GameProfile) -> Option<StoredSkin> {
+    find_textures(&profile.properties).map(|(value, signature)| StoredSkin { value, signature })
+}
 
 /// Finds the `textures` property and returns its value and signature.
 pub fn find_textures(props: &[ProfileProperty]) -> Option<(String, Option<String>)> {
@@ -232,5 +237,20 @@ mod tests {
         assert_eq!(original_skin(Some(&resolved), None), Some(resolved));
         assert_eq!(original_skin(None, Some(&original)), Some(original));
         assert_eq!(original_skin(None, None), None);
+    }
+
+    #[test]
+    fn stored_skin_from_profile_requires_textures() {
+        let profile = GameProfile::new(
+            1,
+            "Alex".into(),
+            vec![prop("textures", "value", Some("sig"))],
+        );
+        assert_eq!(
+            stored_from_profile(&profile),
+            Some(skin("value", Some("sig")))
+        );
+        let bare = GameProfile::new(2, "Steve".into(), vec![prop("other", "x", None)]);
+        assert_eq!(stored_from_profile(&bare), None);
     }
 }

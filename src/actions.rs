@@ -1,10 +1,11 @@
 use crate::commands::SkinCommand;
 use crate::config;
 use crate::messages;
-use crate::mod_state::{self, SkinsRestorer, Runtime};
+use crate::mod_state::{self, LOOKUP_TIMEOUT_TICKS, PendingLookup, Runtime, SkinsRestorer};
+use crate::skin;
 use crate::store::StoredSkin;
 use mod_api::prelude::*;
-use mod_api::{Flow, PlayerRef, ServerHost, Text};
+use mod_api::{Flow, PlayerRef, ProfileResolution, ServerHost, Text};
 
 pub fn cooldown_remaining(last_tick: Option<u64>, now: u64, cooldown_seconds: u64) -> u64 {
     if cooldown_seconds == 0 {
@@ -48,6 +49,10 @@ pub fn own_decision(original: Option<&StoredSkin>) -> OwnDecision {
     }
 }
 
+pub fn pending_is_expired(started_tick: u64, now: u64) -> bool {
+    now.saturating_sub(started_tick) >= LOOKUP_TIMEOUT_TICKS
+}
+
 fn feedback(host: &mut dyn ServerHost, line: &str) {
     let _ = host.commands().feedback(Text::literal(line));
 }
@@ -62,11 +67,69 @@ fn apply_skin(host: &mut dyn ServerHost, player: PlayerRef, skin: &StoredSkin) {
     let _ = player.apply_skin(host);
 }
 
-fn save_after_change(host: &mut dyn ServerHost, state: &mut Runtime, player: PlayerRef) {
+fn save_after_change(host: &mut dyn ServerHost, state: &mut Runtime) {
     if mod_state::save_store(host, state).is_err() {
         feedback(host, messages::STORE_SAVE_FAILED);
     }
-    let _ = player;
+}
+
+/// Advances lookups started by `/skin set` and reports completed or expired ones.
+pub fn on_tick(mod_: &SkinsRestorer, host: &mut dyn ServerHost) {
+    let (now, pending) = {
+        let mut state = mod_.state_mut();
+        state.ticks = state.ticks.wrapping_add(1);
+        (
+            state.ticks,
+            state
+                .pending
+                .iter()
+                .map(|(uuid, lookup)| (*uuid, lookup.clone()))
+                .collect::<Vec<_>>(),
+        )
+    };
+    for (uuid, lookup) in pending {
+        match host.profiles().resolve_name(&lookup.name) {
+            ProfileResolution::Pending => {
+                if pending_is_expired(lookup.started_tick, now) {
+                    let removed = mod_.state_mut().pending.remove(&uuid).is_some();
+                    if removed {
+                        if host.player(uuid).is_some() {
+                            feedback(host, messages::LOOKUP_TIMEOUT);
+                        }
+                    }
+                }
+            }
+            ProfileResolution::Done(Some(profile)) => {
+                let _ = mod_.state_mut().pending.remove(&uuid);
+                match skin::stored_from_profile(&profile) {
+                    Some(stored) => {
+                        {
+                            let mut state = mod_.state_mut();
+                            state.store.set(uuid, stored.clone());
+                        }
+                        if let Some(player) = host.player(uuid) {
+                            apply_skin(host, player, &stored);
+                            feedback(host, messages::SKIN_APPLIED);
+                        }
+                        let mut state = mod_.state_mut();
+                        save_after_change(host, &mut state);
+                    }
+                    None => {
+                        if let Some(player) = host.player(uuid) {
+                            feedback(host, messages::SKIN_NOT_FOUND);
+                        }
+                    }
+                }
+            }
+            ProfileResolution::Done(None) => {
+                let _ = mod_.state_mut().pending.remove(&uuid);
+                if let Some(player) = host.player(uuid) {
+                    feedback(host, messages::SKIN_NOT_FOUND);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Runs a parsed `/skin` command for an online player.
@@ -106,7 +169,7 @@ pub fn handle(
             }
             let tick = state.ticks;
             state.cooldowns.insert(uuid, tick);
-            save_after_change(host, &mut state, player);
+            save_after_change(host, &mut state);
             feedback(host, messages::SKIN_CLEARED);
         }
         SkinCommand::Own => {
@@ -120,7 +183,7 @@ pub fn handle(
                     apply_skin(host, player, &original);
                     let tick = state.ticks;
                     state.cooldowns.insert(uuid, tick);
-                    save_after_change(host, &mut state, player);
+                    save_after_change(host, &mut state);
                     feedback(host, messages::SKIN_APPLIED);
                 }
                 OwnDecision::Unavailable => {
@@ -143,15 +206,39 @@ pub fn handle(
                     apply_skin(host, player, &skin);
                     let tick = state.ticks;
                     state.cooldowns.insert(uuid, tick);
-                    save_after_change(host, &mut state, player);
+                    save_after_change(host, &mut state);
                     feedback(host, messages::SKIN_APPLIED);
                 }
             }
         }
-        SkinCommand::Set(_name) => {
-            // Resolved asynchronously in Task 10.
-            feedback(host, "not implemented yet");
-        }
+        SkinCommand::Set(name) => match host.profiles().resolve_name(&name) {
+            ProfileResolution::Done(Some(profile)) => match skin::stored_from_profile(&profile) {
+                Some(stored) => {
+                    {
+                        let mut state = mod_.state_mut();
+                        state.store.set(uuid, stored.clone());
+                        state.pending.remove(&uuid);
+                        let tick = state.ticks;
+                        state.cooldowns.insert(uuid, tick);
+                    }
+                    apply_skin(host, player, &stored);
+                    let mut state = mod_.state_mut();
+                    save_after_change(host, &mut state);
+                    feedback(host, messages::SKIN_APPLIED);
+                }
+                None => feedback(host, messages::SKIN_NOT_FOUND),
+            },
+            ProfileResolution::Pending => {
+                let mut state = mod_.state_mut();
+                let tick = state.ticks;
+                state
+                    .pending
+                    .insert(uuid, PendingLookup { name, started_tick: tick });
+                state.cooldowns.insert(uuid, tick);
+                feedback(host, messages::LOOKING_UP);
+            }
+            _ => feedback(host, messages::SKIN_NOT_FOUND),
+        },
     }
     Flow::Cancel
 }
@@ -209,5 +296,13 @@ mod tests {
         };
         assert_eq!(own_decision(None), OwnDecision::Unavailable);
         assert_eq!(own_decision(Some(&skin)), OwnDecision::ApplyOriginal);
+    }
+
+    #[test]
+    fn pending_expires_at_timeout_tick() {
+        assert!(!pending_is_expired(100, 100));
+        assert!(!pending_is_expired(100, 100 + LOOKUP_TIMEOUT_TICKS - 1));
+        assert!(pending_is_expired(100, 100 + LOOKUP_TIMEOUT_TICKS));
+        assert!(pending_is_expired(100, 100 + LOOKUP_TIMEOUT_TICKS + 5));
     }
 }
