@@ -237,6 +237,8 @@ Copying prepared files is a fallback for when the official download/prepare fail
 
 A note about LWJGL and other game libraries: the files under `libraries/org/lwjgl/` in a Minecraft installation are Mojang's Java-client libraries, not Horizon runtime DLLs, and Horizon's native client/server and this mod do not load them. They are only relevant if you are repairing/reusing a Minecraft Java installation. Their official upstream downloads are on <https://www.lwjgl.org/browse/release/3.4.3/bin> (there are many modules, not just `lwjgl-stb`), but Minecraft's version JSON pins specific modules, classifiers, and hashes (SHA-1/SHA-256), so download only the exact files/versions the version JSON lists and verify their checksums. Do not copy arbitrary LWJGL builds into `libraries/`; the launcher checks them and will reject mismatches. For normal Horizon use, let the official launcher download these files from Mojang (or reuse an existing prepared folder).
 
+If Horizon reports that a checksum/SHA verification failed, do **not** bypass or edit the manifest: delete the affected file or prepared version folder, then re-download/re-run the official `prepare`/`prepare --download` (or re-download the exact signed release from Horizon's official source). For manually repaired libraries, fetch the exact file from the official source that matches the version JSON hash and verify it with `sha1sum`/`sha256sum`; a copy from another installation is only valid when it is the same version and passes verification.
+
 If you already have prepared files from another Horizon installation, reuse them instead:
 
 ```bash
