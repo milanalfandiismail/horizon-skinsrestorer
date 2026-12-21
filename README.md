@@ -225,6 +225,45 @@ The process should show `--resources /root/skinsrestorer-export-c666da0/.local/h
 - If a desktop or headless launcher fails to start with a missing `libxkbcommon`/`libxcb` library, install `libxkbcommon-x11-0 libxcb-xkb1`.
 - For a copy of prepared files made by hand, the target folder must be a real directory, not a symlink; use `cp -aL`.
 
+## One-command install scripts (existing server only)
+
+These scripts only build/export the mod and point an **existing** Horizon server's `engine.path` at the exported engine. They do not create a server, install Horizon, or download/prepare game files; use the manual steps above for those.
+
+### Ubuntu / Linux
+
+```bash
+chmod +x install-mod.sh
+./install-mod.sh --server-dir ~/jomokers --restart
+```
+
+- Defaults: server folder is the current folder if it contains `server.toml`, otherwise `~/jomokers`; mod folder is the folder containing `install-mod.sh`; version is `nightly-2026-12-20-c666da0`; export folder is `~/skinsrestorer-export-c666da0`.
+- If the export already exists, the script uses it without rebuilding. Pass `--rebuild` to rebuild after changing the mod source.
+- Requires `horizon-launcher` and `horizon-server` on `PATH` (or pass `--launcher PATH` / set `HORIZON_SERVER`).
+- `--no-config` only builds the export without editing `server.toml`. `--version TAG` selects another Horizon version, and `--export-dir DIR` changes the export folder.
+- Run `./install-mod.sh --help` for all options.
+
+### Windows (PowerShell or cmd)
+
+```powershell
+.\install-mod.ps1 -ServerDir C:\servers\jomokers -Restart
+# after changing the mod source:
+.\install-mod.ps1 -ServerDir C:\servers\jomokers -Rebuild -Restart
+```
+
+From `cmd.exe`, use the batch wrapper (it forwards all arguments to the PowerShell script):
+
+```bat
+install-mod.bat -ServerDir C:\servers\jomokers -Restart
+```
+
+- Defaults: server folder is the current folder if it contains `server.toml`, otherwise `%USERPROFILE%\jomokers`; mod folder is the folder containing `install-mod.ps1`; version is `nightly-2026-12-20-c666da0`; export folder is `%USERPROFILE%\skinsrestorer-export-c666da0`.
+- If the export already exists, the script uses it without rebuilding. Pass `-Rebuild` to rebuild after changing the mod source.
+- Requires `horizon-launcher.exe` and `horizon-server.exe` on `PATH` (or pass `-Launcher PATH` / `-HorizonServer PATH`; `horizon-server.exe` is also auto-detected in `%LOCALAPPDATA%\Horizon`).
+- `-NoConfig` only builds the export without editing `server.toml`. `-Version TAG` selects another Horizon version, and `-ExportDir DIR` changes the export folder.
+- Run `.\install-mod.ps1 -Help` for all options.
+
+Both scripts disconnect online players only when you pass `--restart` / `-Restart`; otherwise they print the restart command for you to run later. Running scripts are not needed on a client-only install; after `-Rebuild`, make sure the server is stopped if Windows refuses to overwrite a running `horizon-engine.exe`.
+
 ## Create a new server from scratch
 
 These steps create a new server folder, not just attach the mod to an existing one. Use the **same Horizon version** as the mod pin (`nightly-2026-12-20-c666da0`) and build/export on the same OS and CPU architecture as the server.
